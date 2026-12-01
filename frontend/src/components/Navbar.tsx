@@ -28,9 +28,9 @@ export default function Navbar() {
 				<div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
 					<Link
 						to="/dashboard"
-						className="text-lg font-semibold text-white"
+						className="text-xl font-bold text-white"
 					>
-						CommonRoom
+						TCR
 					</Link>
 
 					<div className="ml-auto flex items-center gap-4">

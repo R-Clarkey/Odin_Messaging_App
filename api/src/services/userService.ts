@@ -1,7 +1,12 @@
 import { prisma } from "../db/prisma.ts";
 
 export async function getUsers() {
-    const users = await prisma.user.findMany()
+    const users = await prisma.user.findMany({
+        select: {
+            id: true,
+            username: true
+        }
+    })
     return users
 }
 

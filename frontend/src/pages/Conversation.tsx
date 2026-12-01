@@ -47,7 +47,6 @@ export default function Conversation() {
 		getConversation(conversationId)
 			.then((data) => {
 				if (!cancelled) setConversation(data)
-				console.log(conversation)
 			})
 			.catch((err: unknown) => {
 				if (!cancelled) {

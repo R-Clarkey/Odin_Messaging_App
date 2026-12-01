@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { NavLink, Outlet, useSearchParams } from "react-router"
 import { ArrowLeft, Plus, Search, Users, X } from "lucide-react"
 import { getConversations } from "../services/conversations"
+import { getUsers } from "../services/users"
 import { useAuth } from "../auth/useAuth"
 
 type Participant = {
@@ -33,32 +34,6 @@ type Conversation = {
 
 type NewConversationMode = "list" | "choose" | "direct" | "group"
 
-const availableUsers: Participant[] = [
-	{
-		id: "sample-1",
-		username: "maya",
-		email: "maya@example.com",
-		createdAt: "",
-		updatedAt: ""
-	},
-	{
-		id: "sample-2",
-		username: "leo",
-		email: "leo@example.com",
-		createdAt: "",
-		updatedAt: ""
-	},
-	{
-		id: "sample-3",
-		username: "sam",
-		email: "sam@example.com",
-		createdAt: "",
-		updatedAt: ""
-	}
-]
-
-// Search works, remove after prisma lookup
-
 export default function MessagesLayout() {
 	const { user } = useAuth()
 	const [conversations, setConversations] = useState<Conversation[]>([])
@@ -68,6 +43,7 @@ export default function MessagesLayout() {
 	const [search, setSearch] = useState("")
 	const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
 	const [searchParams, setSearchParams] = useSearchParams()
+	const [currentUsers, setCurrentUsers] = useState<Participant[]>([])
 
 	useEffect(() => {
 		if (searchParams.get("new") === "1") {
@@ -103,21 +79,48 @@ export default function MessagesLayout() {
 		}
 	}, [])
 
+	useEffect(() => {
+		let cancelled = false
+
+		async function loadUsers() {
+			try {
+				const users = await getUsers()
+
+				console.log(users)
+
+				if (!cancelled) {
+					setCurrentUsers(users)
+				}
+			} catch (err: unknown) {
+				if (!cancelled) {
+					setError(
+						err instanceof Error ? err.message : "Issue fetching users"
+					)
+				}
+			}
+		}
+
+		loadUsers()
+
+		return () => {
+			cancelled = true
+		}
+	}, [])
+
 	const filteredUsers = useMemo(() => {
 		const query = search.trim().toLowerCase()
 
-		return availableUsers.filter((person) => {
+		return currentUsers.filter((person) => {
 			if (person.id === user?.id) {
 				return false
 			}
 
 			return (
 				!query ||
-				person.username.toLowerCase().includes(query) ||
-				person.email.toLowerCase().includes(query)
+				person.username.toLowerCase().includes(query)
 			)
 		})
-	}, [search, user?.id])
+	}, [currentUsers, search, user?.id])
 
 	function openNewConversation() {
 		setSearch("")
@@ -144,7 +147,7 @@ export default function MessagesLayout() {
 		})
 	}
 
-	const selectedUsers = availableUsers.filter((person) =>
+	const selectedUsers = currentUsers.filter((person) =>
 		selectedUserIds.includes(person.id)
 	)
 
@@ -266,7 +269,7 @@ export default function MessagesLayout() {
 											type="search"
 											value={search}
 											onChange={(event) => setSearch(event.target.value)}
-											placeholder="Search by username or email"
+											placeholder="Search by username"
 											aria-label="Search users"
 											className="w-full rounded-lg border border-slate-700 bg-slate-800 py-2 pl-10 pr-3 text-sm outline-none placeholder:text-slate-500 focus:border-blue-500"
 										/>
