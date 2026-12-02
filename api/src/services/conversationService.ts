@@ -1,3 +1,4 @@
+import { connect } from "node:http2";
 import { prisma } from "../db/prisma.ts";
 
 export async function getConversations(userId: string) {
@@ -34,21 +35,58 @@ export async function getConversation(conversationId: string) {
     return conversation
 }
 
-export async function createConversation(userId: string, name?: string, isGroup?: boolean) {
-    const converstation: object = await prisma.conversation.create({
-        data: {
-            name: name || null,
-            isGroup: isGroup || false,
-            participants: {
-                connect: [{ id: userId}]
-            }
-        },
+export async function createConversationDirect(userId: string, contactId: string) {
+	if (userId === contactId) {
+		throw new Error("You can't create a direct conversation with yourself")
+	}
+
+    console.log("Direct In Service", userId, contactId)
+
+	const conversation = await prisma.conversation.create({
+		data: {
+			participants: {
+				connect: [{ id: userId }, { id: contactId }],
+			}
+		},
         include: {
-            participants: true,
-            messages: true,
+            participants: {
+                select: {
+                    id: true,
+                    username: true
+                }
+            }
         }
-    })
-    return converstation
+	})
+
+	return conversation
+}
+
+
+export async function createConversationGroup(userId: string, participantsIds: string[], groupName: string) {
+    console.log("Conversation Group")
+    console.log(userId, participantsIds, groupName)
+
+    const allParticipantIds = [...new Set([userId, ...participantsIds])]
+
+	const conversation = await prisma.conversation.create({
+		data: {
+			name: groupName.trim(),
+			isGroup: true,
+			participants: {
+				connect: allParticipantIds.map((id) => ({ id }))
+			}
+		},
+		include: {
+			participants: {
+				select: {
+					id: true,
+					username: true
+				}
+			},
+			messages: true
+		}
+	})
+    return conversation
 }
 
 export async function updateConversation(conversationId: string, name: string) {
@@ -127,4 +165,21 @@ export async function createMessage(content: string, userId: string, conversatio
         }
     })
     return message
+}
+
+export async function findDirectConversation(userId: string, contactId: string) {
+	return prisma.conversation.findFirst({
+		where: {
+			AND: [
+				{ participants: { some: { id: userId } } },
+				{ participants: { some: { id: contactId } } },
+				{ participants: { every: { id: { in: [userId, contactId] } } } },
+			],
+		},
+		include: {
+			participants: {
+				select: { id: true, username: true },
+			},
+		},
+	})
 }

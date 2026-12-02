@@ -35,3 +35,17 @@ export function getConversation(conversationId: string): Promise<Conversation> {
 	return apiConnect(`/api/conversations/${conversationId}`)
 }
 
+export function postCreateConversationDirect(data: object): Promise<Conversation> {
+	console.log("Running Creation Direct Service")
+	return apiConnect("/api/conversations", {
+		method: "POST",
+		body: JSON.stringify(data)
+	})
+}
+
+export function postCreateConversationGroup(data: object) {
+	return apiConnect("/api/conversations", {
+		method: "POST",
+		body: JSON.stringify(data)
+	})
+}

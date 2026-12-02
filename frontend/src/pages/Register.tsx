@@ -30,8 +30,8 @@ export default function Register() {
 	}
 
 	return (
-		<main className="grid min-h-dvh place-items-center bg-slate-950 p-4 text-slate-100">
-			<section className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
+		<main className="grid min-h-dvh place-items-center bg-slate-900 px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
+			<section className="w-full max-w-md rounded-2xl border-b border-slate-700 bg-gradient-to-br from-blue-600/20 via-slate-800 to-slate-800 px-6 py-10 sm:px-10 sm:py-14">
 				<h1 className="text-2xl font-semibold">Create an account</h1>
 				<p className="mt-2 text-sm text-slate-400">
 					Register to get started.

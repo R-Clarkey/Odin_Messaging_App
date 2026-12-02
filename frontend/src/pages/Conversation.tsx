@@ -42,8 +42,6 @@ export default function Conversation() {
 	useEffect(() => {
 		if (!conversationId) return
 		let cancelled = false
-		console.log(user)
-		console.log("Convo opened: ", conversationId)
 		getConversation(conversationId)
 			.then((data) => {
 				if (!cancelled) setConversation(data)

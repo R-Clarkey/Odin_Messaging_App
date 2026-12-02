@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
-import { NavLink, Outlet, useSearchParams } from "react-router"
+import { NavLink, Outlet, useSearchParams, useNavigate } from "react-router"
 import { ArrowLeft, Plus, Search, Users, X } from "lucide-react"
-import { getConversations } from "../services/conversations"
+import { getConversations, postCreateConversationDirect, postCreateConversationGroup } from "../services/conversations"
 import { getUsers } from "../services/users"
 import { useAuth } from "../auth/useAuth"
 
@@ -37,13 +37,16 @@ type NewConversationMode = "list" | "choose" | "direct" | "group"
 export default function MessagesLayout() {
 	const { user } = useAuth()
 	const [conversations, setConversations] = useState<Conversation[]>([])
-	const [loading, setLoading] = useState(true)
-	const [error, setError] = useState("")
+	const [loading, setLoading] = useState<boolean>(true)
+	const [error, setError] = useState<string>("")
 	const [mode, setMode] = useState<NewConversationMode>("list")
-	const [search, setSearch] = useState("")
+	const [search, setSearch] = useState<string>("")
 	const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
 	const [searchParams, setSearchParams] = useSearchParams()
 	const [currentUsers, setCurrentUsers] = useState<Participant[]>([])
+	const [groupName, setGroupName] = useState<string>("")
+
+	const navigate = useNavigate()
 
 	useEffect(() => {
 		if (searchParams.get("new") === "1") {
@@ -122,14 +125,67 @@ export default function MessagesLayout() {
 		})
 	}, [currentUsers, search, user?.id])
 
+	async function handleCreateConversation() {
+		setError("")
+		console.log("Creating conversation")
+		console.log(mode, selectedUserIds, groupName)
+
+		if (mode !== "direct" && mode !== "group") {
+			return
+		}
+
+		if (mode === "direct" && selectedUserIds.length != 1) {
+			setError("Direct only allows one selection")
+			return
+		}
+
+		const trimmedGroupName = groupName.trim()
+
+		if (mode === "group" && setSelectedUserIds.length === 0) {
+			setError("Select at least one person for the group")
+			return
+		}
+
+		if (mode === "group" && !trimmedGroupName) {
+			setError("Enter a group name")
+			return
+		}
+
+		try {
+			const conversation = mode === "direct" ?
+				await postCreateConversationDirect({
+					participantsIds : selectedUserIds,
+					mode: "direct"
+				})
+			:
+				await postCreateConversationGroup({
+					participantsIds : selectedUserIds,
+					name : trimmedGroupName,
+					mode : "group"
+				})
+
+			setConversations((current) =>
+				current.some((item) => item.id === conversation.id)
+					? current
+					: [conversation, ...current]
+			)
+			returnToConversationList()
+			navigate(`/messages/${conversation.id}`)
+		} catch (err) {
+			setError( err instanceof Error ? err.message : "Issue creating conversation")
+		} 
+	}
+
 	function openNewConversation() {
 		setSearch("")
 		setSelectedUserIds([])
+		setGroupName("")
 		setMode("choose")
 	}
 
 	function returnToConversationList() {
 		setSearch("")
+		setGroupName("")
 		setSelectedUserIds([])
 		setMode("list")
 		setSearchParams({})
@@ -181,7 +237,7 @@ export default function MessagesLayout() {
 
 						<nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-3">
 							{conversations.map((conversation) => {
-								const otherParticipant = conversation.participants.find(
+								const otherParticipant = (conversation.participants ??[]).find(
 									(participant) => participant.id !== user?.id
 								)
 
@@ -276,18 +332,30 @@ export default function MessagesLayout() {
 									</div>
 
 									{mode === "group" && selectedUsers.length > 0 && (
-										<div className="flex flex-wrap gap-2">
-											{selectedUsers.map((person) => (
-												<button
-													key={person.id}
-													type="button"
-													onClick={() => toggleUser(person.id)}
-													className="flex items-center gap-1 rounded-full bg-blue-600/20 px-3 py-1 text-sm text-blue-200"
-												>
-													{person.username}
-													<X size={14} aria-hidden="true" />
-												</button>
-											))}
+										<div className="space-y-3">
+											<div className="flex flex-wrap gap-2">
+												{selectedUsers.map((person) => (
+													<button
+														key={person.id}
+														type="button"
+														onClick={() => toggleUser(person.id)}
+														className="flex items-center gap-1 rounded-full bg-blue-600/20 px-3 py-1 text-sm text-blue-200"
+													>
+														{person.username}
+														<X size={14} aria-hidden="true" />
+													</button>
+												))}
+											</div>
+
+											<input
+												type="text"
+												value={groupName}
+												onChange={(event) => setGroupName(event.target.value)}
+												placeholder="Group name"
+												aria-label="Group name"
+												maxLength={80}
+												className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm outline-none placeholder:text-slate-500 focus:border-blue-500"
+											/>
 										</div>
 									)}
 								</div>
@@ -338,15 +406,7 @@ export default function MessagesLayout() {
 									<button
 										type="button"
 										disabled={selectedUserIds.length === 0}
-										onClick={() => {
-
-											// service functionn
-											
-											console.log({
-												mode,
-												userIds: selectedUserIds
-											})
-										}}
+										onClick={handleCreateConversation}
 										className="w-full rounded-lg bg-blue-600 px-4 py-2.5 font-medium hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
 									>
 										{mode === "direct"

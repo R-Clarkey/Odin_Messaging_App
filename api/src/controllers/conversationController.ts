@@ -12,11 +12,53 @@ const getConversations = asyncHandler(async (req: Request, res: Response) => {
 });
 
 const createConversation = asyncHandler(async (req: Request, res: Response) => {
-  if (!req.user?.id) {
-    return res.status(401).json({ error: "Not authenticated" })
+	if (!req.user?.id) {
+		return res.status(401).json({ error: "Not authenticated" })
+	}
+
+	const { mode, participantsIds, name } = req.body
+
+	if (mode !== "direct" && mode !== "group") {
+		return res.status(400).json({ error: "Conversation mode incorrectly supplied" })
+	}
+
+	if (!Array.isArray(participantsIds) || !participantsIds.every((id) => typeof id === "string")) {
+		return res.status(400).json({ error: "participantsIds must be an array of IDs" })
+	}
+
+	if (mode === "direct") {
+		if (participantsIds.length !== 1) {
+			return res.status(400).json({ error: "A direct conversation requires exactly one contact ID" })
+		}
+
+  const existingConversation = await conversationService.findDirectConversation(
+    req.user.id,
+    participantsIds[0]
+  )
+
+  if (existingConversation) {
+    console.log("Found existing conversation", existingConversation.id)
+    return res.status(200).json(existingConversation)
   }
-  const conversation = await conversationService.createConversation(req.user.id)
-  res.status(201).json(conversation)
+
+		const conversation = await conversationService.createConversationDirect(
+			req.user.id,
+			participantsIds[0],
+		)
+
+		return res.status(201).json(conversation)
+	}
+
+  if (mode === "group") {
+    console.log("Group reached")
+    console.log(mode, participantsIds, name)
+    const conversation = await conversationService.createConversationGroup(
+      req.user.id,
+      participantsIds,
+      name
+    )
+    return res.status(201).json(conversation)
+  }
 })
 
 const getConversation = asyncHandler(async (req: Request, res: Response) => {

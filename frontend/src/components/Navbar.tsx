@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router"
 import { useAuth } from "../auth/useAuth"
 
 export default function Navbar() {
-	const { user, logout } = useAuth()
+	const { logout } = useAuth()
 	const navigate = useNavigate()
 	const [loggingOut, setLoggingOut] = useState(false)
 	const [error, setError] = useState("")
