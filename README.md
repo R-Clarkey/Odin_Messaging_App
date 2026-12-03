@@ -26,3 +26,4 @@ A full-stack messaging app built as part of The Odin Project’s Node.js curricu
 - PostgreSQL
 - React
 - Passport Session
+- Partial Tailwind CSS
