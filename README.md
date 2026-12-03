@@ -4,7 +4,8 @@ A full-stack messaging app built as part of The Odin Project’s Node.js curricu
 
 ## Features
 
-- Part CRUD functionality 
+- Part CRUD functionality
+  - This is WIP, need to be able to delete messages/groups and update their names
 - Direct and group conversations
 - Search feature added for contacts
 - Authenticate users with Passport Session
