@@ -1,13 +1,25 @@
-# Blog API
+# Messaging App
 
-A full-stack messaging app built as part of The Odin Project’s Node.js curriculum. The project focuses on creating a functioning API with a functioning frontend allowing user registration and messaging features.
+[Live site](https://frontend-cxnr.onrender.com/) demo@demo.com:Password
+
+A full-stack messaging app built as part of The Odin Project’s Node.js curriculum. The project focuses on creating an API with CRUD functionality for messages and groups with a front-end allowing user registration and messaging features.
+## Screenshots
+
+![The Login page for the website](Screenshots/Login.png)
+(Login Page)
+
+![The Dashboard page for the website](Screenshots/Dashboard.png)
+(Dashboard Page)
+
+![The conversations page for the website](Screenshots/Conversations.png)
+(Conversations Page)
 
 ## Features
 
 - Part CRUD functionality
   - This is WIP, need to be able to delete messages/groups and update their names
 - Direct and group conversations
-- Search feature added for contacts
+- Search feature added for users
 - Authenticate users with Passport Session
 - Protected routes
 
@@ -27,4 +39,5 @@ A full-stack messaging app built as part of The Odin Project’s Node.js curricu
 - PostgreSQL
 - React
 - Passport Session
-- Partial Tailwind CSS
+- Partial Typescript
+- Tailwind CSS
